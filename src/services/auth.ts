@@ -1,23 +1,35 @@
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth"; 
+import { createUserWithEmailAndPassword, updateProfile, signInWithEmailAndPassword, signOut } from "firebase/auth"; 
 import { auth , db  } from "@/firebase";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc,  setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import type { UserProfile } from "@/types/troc";
 
-export async function inscrire(email: string, password: string, username: string, pseudo: string ="", photoURL: string = "", bio :string = "") {
+export async function inscrire(email: string, password: string, username: string, pseudo: string ="",  bio :string = ""): Promise<UserProfile> {
     const resultat = createUserWithEmailAndPassword(auth , email, password);
     const user = (await resultat).user ;
-    await updateProfile(user , { displayName: username, photoURL: photoURL });
+    await updateProfile(user , { displayName: username});
 
-    await setDoc(doc(db , "Users" , user.uid),{
-        email,
+    const profil : UserProfile = {
+        uid : user.uid,
         username,
-        photoURL,
-        bio,
-        createdAt : serverTimestamp(),
-    });
-    return user ;
+        email,
+        pseudo,
+        fcmTokens:[],
+        bio ,
+        createdAt: Timestamp ,
+    };
+    await setDoc(doc(db,"Users", user.uid ), profil);
+    
+    return profil ;
    
 }
 
 export async function  login(email: string, password: string) {
-    
+    const resultat = signInWithEmailAndPassword(auth, email, password);
+    const user = (await resultat).user ;
+    return user;
 }
+
+export async function  logout() {
+    await signOut(auth);
+}
+
